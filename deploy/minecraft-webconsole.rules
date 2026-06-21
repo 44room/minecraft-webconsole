@@ -1,0 +1,34 @@
+// ============================================================
+//  minecraft-webconsole.rules （polkit ルール）
+//  役割：Webコンソールを動かしているユーザー(ryuu_olive)が、
+//        マイクラ本体(minecraft.service)を「パスワードなしで」
+//        起動・停止・再起動できるように許可する。
+//        ※許可するのは「このユーザー・このサービス・この3操作」だけ。
+//
+//  インストール（管理者が一度だけ実行）：
+//    sudo cp deploy/minecraft-webconsole.rules \
+//        /etc/polkit-1/rules.d/49-minecraft-webconsole.rules
+//    sudo systemctl restart polkit
+//
+//  確認（ryuu_olive として、パスワードを聞かれず成功すればOK）：
+//    systemctl restart minecraft.service && systemctl is-active minecraft.service
+//
+//  ※ ユーザー名やサービス名を変えた場合は、下の "ryuu_olive" と
+//    "minecraft.service" を環境に合わせて書き換えてください。
+// ============================================================
+
+polkit.addRule(function (action, subject) {
+  if (
+    action.id == "org.freedesktop.systemd1.manage-units" &&
+    subject.user == "ryuu_olive"
+  ) {
+    var unit = action.lookup("unit");
+    var verb = action.lookup("verb");
+    if (
+      unit == "minecraft.service" &&
+      (verb == "start" || verb == "stop" || verb == "restart")
+    ) {
+      return polkit.Result.YES;
+    }
+  }
+});

@@ -7,6 +7,7 @@
 - 🧑‍🤝‍🧑 **参加中プレイヤー一覧**を見る
 - 📜 **サーバーログをリアルタイム表示**（テレビの実況のように流れます）
 - ⌨️ **コマンドを実行**（例：`say こんにちは`、`time set day`）
+- 🟢 **サーバー本体の起動・停止・再起動**（画面上部のボタン。要・一度きりの権限設定）
 - 🔐 **IDとパスワードでログイン**（インターネット公開しても安全なように）
 
 ---
@@ -33,6 +34,8 @@ minecraft-webconsole/
 ├─ .env                 … パスワード等の秘密の設定（自分で作る。Git非保存）
 ├─ .env.example         … .env の見本（これを見ながら .env を作る）
 ├─ webconsole.service   … この管理画面を自動起動させる設定（systemd用）
+├─ deploy/
+│   └─ minecraft-webconsole.rules … 起動/停止/再起動を許可するpolkit設定
 ├─ scripts/
 │   └─ hash-password.js … パスワードを安全な形に変換する小道具
 ├─ src/                  … プログラム本体（役割ごとに分割）
@@ -40,6 +43,7 @@ minecraft-webconsole/
 │   ├─ config.js        … .env の設定を読み込む
 │   ├─ auth.js          … ログイン処理（ID/パスワード確認・CSRF対策）
 │   ├─ rcon.js          … マイクラへコマンドを送る窓口(RCON)
+│   ├─ service.js       … マイクラ本体の起動/停止/再起動・稼働状態の確認
 │   ├─ logstream.js     … マイクラのログをリアルタイムに取り出す
 │   ├─ players.js       … 今いるプレイヤーを調べて一覧にする
 │   ├─ ws.js            … ブラウザへ実況中継する(WebSocket)
@@ -133,7 +137,33 @@ minecraft-webconsole/
    `.env` の `COOKIE_SECURE=false` にしてから `npm start` し直してください
    （`http` ではセキュアCookieが使えないため）。Cloudflare公開時は `true` に戻します。
 
-### ステップ3：自動で起動し続けるようにする（systemd）
+### ステップ3：起動／停止／再起動ボタンを使えるようにする（polkit）
+
+画面の **[起動][停止][再起動]** ボタンは、マイクラ本体（`minecraft.service`）を操作します。
+これには管理者権限が必要なので、管理画面のユーザーに「このサービスだけは操作してよい」と
+**一度だけ**許可しておきます。設定するまではボタンを押すと
+「Interactive authentication required」のようなエラーになります（＝権限が無いサイン）。
+
+1. 同梱の許可設定ファイルを polkit の場所へコピーします：
+
+   ```bash
+   sudo cp deploy/minecraft-webconsole.rules /etc/polkit-1/rules.d/49-minecraft-webconsole.rules
+   sudo systemctl restart polkit
+   ```
+
+   ※ `deploy/minecraft-webconsole.rules` の中の `ryuu_olive`（ユーザー名）と
+   `minecraft.service`（サービス名）が自分の環境と違う場合は、先に書き換えてください。
+
+2. うまくいったか確認（パスワードを聞かれずに実行できれば成功）：
+
+   ```bash
+   systemctl restart minecraft.service && systemctl is-active minecraft.service
+   ```
+
+   `active` と表示されればOKです。この許可は「このユーザーが `minecraft.service` を
+   start/stop/restart する」場合だけに限定されており、他の操作はできません。
+
+### ステップ4：自動で起動し続けるようにする（systemd）
 
 PCを再起動しても勝手に立ち上がるようにします。
 
@@ -153,7 +183,7 @@ PCを再起動しても勝手に立ち上がるようにします。
    journalctl -u webconsole -f
    ```
 
-### ステップ4：インターネットに公開する
+### ステップ5：インターネットに公開する
 
 すでに動いている Cloudflare トンネルに「公開アドレス」を1つ足すだけです。
 
@@ -178,6 +208,10 @@ PCを再起動しても勝手に立ち上がるようにします。
   server.properties と一致しているかを確認してください。
 - **ログが出てこない** → 管理画面を動かすユーザーがログを読める権限（admグループ）にいるか確認してください。
   確認コマンド： `journalctl -u minecraft.service -n 5`
+- **起動／停止／再起動ボタンでエラーになる（Interactive authentication required 等）** →
+  ステップ3のpolkit設定が済んでいないサインです。`deploy/minecraft-webconsole.rules` を
+  `/etc/polkit-1/rules.d/49-minecraft-webconsole.rules` にコピーし、`sudo systemctl restart polkit`
+  を実行したか確認してください。ファイル内のユーザー名・サービス名が環境と一致しているかも確認します。
 
 ---
 
@@ -187,4 +221,5 @@ PCを再起動しても勝手に立ち上がるようにします。
 - パスワードは bcrypt で変換して保存し、元のパスワードはどこにも保存しません。
 - ログインの連続失敗には回数制限があり、総当たり攻撃を防ぎます。
 - コマンド送信には「なりすまし送信(CSRF)」対策が入っています。
-- 実行されたコマンドはすべて `logs/audit.log` に記録されます。
+- 実行されたコマンドや、起動／停止／再起動の操作はすべて `logs/audit.log` に記録されます。
+- 起動／停止／再起動の許可（polkit）は「管理画面のユーザーが `minecraft.service` を操作する」場合だけに限定しており、`sudo` のように何でもできる権限は与えません。

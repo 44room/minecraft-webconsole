@@ -137,6 +137,54 @@ button:hover {
   background: #3a414a;
 }
 
+/* ---------- サーバー操作（起動／停止／再起動）ボタン ---------- */
+.server-controls {
+  display: flex;
+  gap: 6px;
+}
+
+.server-controls button {
+  font-size: 13px;
+  font-weight: 600;
+  padding: 6px 12px;
+  color: #06210d;
+}
+
+/* 起動＝緑、再起動＝黄、停止＝赤 で色分けする。 */
+.btn-start {
+  background: var(--accent);
+}
+.btn-start:hover:not(:disabled) {
+  background: var(--accent-dark);
+}
+
+.btn-restart {
+  background: #d29922;
+}
+.btn-restart:hover:not(:disabled) {
+  background: #bb8420;
+}
+
+.btn-stop {
+  background: var(--danger);
+  color: #2d0b0a;
+}
+.btn-stop:hover:not(:disabled) {
+  background: #da3633;
+}
+
+/* 押せないボタンは薄く表示する。 */
+.server-controls button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* 「停止」状態のバッジは赤系で目立たせる。 */
+.badge.down {
+  color: var(--danger);
+  border-color: var(--danger);
+}
+
 /* ---------- 全体レイアウト（左：ログ／右：プレイヤー） ---------- */
 .layout {
   flex: 1;

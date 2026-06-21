@@ -11,6 +11,7 @@ const auth = require('./auth');
 const rcon = require('./rcon');
 const players = require('./players');
 const audit = require('./audit');
+const service = require('./service');
 
 const router = express.Router();
 
@@ -71,6 +72,34 @@ router.post('/api/command', auth.requireAuthApi, auth.checkCsrf, async (req, res
     audit.record({ user: req.session.user, ip: req.ip, command, response: 'ERROR: ' + err.message });
     res.status(502).json({ error: 'コマンド送信に失敗しました：' + err.message });
   }
+});
+
+// --- サーバー操作API（起動/停止/再起動）（ログイン必須＋CSRF確認）---
+// 操作は service.js 側で start/stop/restart の3種類だけに限定している。
+router.post('/api/server/:action', auth.requireAuthApi, auth.checkCsrf, async (req, res) => {
+  const action = req.params.action;
+  // 受け付ける操作かどうかをここでも確認する（念のための二重チェック）。
+  const labels = { start: '起動', stop: '停止', restart: '再起動' };
+  if (!labels[action]) {
+    return res.status(400).json({ error: '不明な操作です。' });
+  }
+
+  try {
+    await service.power(action);
+    // 誰がどのサーバー操作をしたかを監査ログに残す。
+    audit.record({ user: req.session.user, ip: req.ip, command: `[サーバー操作] ${action}`, response: 'OK' });
+    res.json({ ok: true, message: `サーバーを${labels[action]}しました。` });
+  } catch (err) {
+    audit.record({ user: req.session.user, ip: req.ip, command: `[サーバー操作] ${action}`, response: 'ERROR: ' + err.message });
+    res.status(502).json({ error: `${labels[action]}に失敗しました：` + err.message });
+  }
+});
+
+// --- サーバーの稼働状態API（ログイン必須）---
+// active（稼働中）/ inactive（停止）/ failed（異常終了）などの状態名を返す。
+router.get('/api/server/status', auth.requireAuthApi, async (req, res) => {
+  const state = await service.status();
+  res.json({ state });
 });
 
 // --- プレイヤー一覧API（ログイン必須）※通常はWebSocketで届くが、念のため用意 ---

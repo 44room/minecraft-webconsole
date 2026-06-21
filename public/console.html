@@ -13,6 +13,15 @@
     <!-- 画面上部のバー -->
     <header class="topbar">
       <span class="brand">🎮 Minecraft Web Console</span>
+
+      <!-- サーバー本体の稼働状態と、起動/停止/再起動ボタン -->
+      <span id="server-state" class="badge">状態確認中…</span>
+      <div class="server-controls">
+        <button id="btn-start" class="btn-start" type="button" disabled>起動</button>
+        <button id="btn-stop" class="btn-stop" type="button" disabled>停止</button>
+        <button id="btn-restart" class="btn-restart" type="button" disabled>再起動</button>
+      </div>
+
       <span class="spacer"></span>
       <span class="user">ログイン中：{{USERNAME}}</span>
       <!-- ログアウトボタン（CSRF合言葉つきで送信）。 -->

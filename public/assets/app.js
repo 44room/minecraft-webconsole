@@ -15,6 +15,12 @@ const playerCountEl = document.getElementById('player-count');
 const cmdForm = document.getElementById('cmd-form');
 const cmdInput = document.getElementById('cmd-input');
 
+// サーバー操作まわりの部品。
+const serverStateEl = document.getElementById('server-state');
+const btnStart = document.getElementById('btn-start');
+const btnStop = document.getElementById('btn-stop');
+const btnRestart = document.getElementById('btn-restart');
+
 // ---- ログを1行追加する ----
 function appendLog(line) {
   // いま一番下を見ているか？（見ているときだけ自動で下にスクロールする）
@@ -123,3 +129,111 @@ cmdForm.addEventListener('submit', async (e) => {
     appendLog(`[エラー] 送信に失敗しました: ${err.message}`);
   }
 });
+
+// ============================================================
+//  サーバー本体の操作（起動 / 停止 / 再起動）
+// ============================================================
+
+// いま操作の送信中かどうか（連打や二重実行を防ぐ）。
+let actionInProgress = false;
+
+// ---- 稼働状態を取り直して、バッジとボタンの見た目を更新する ----
+async function refreshStatus() {
+  try {
+    const res = await fetch('/api/server/status');
+    if (res.status === 401) {
+      location.href = '/login';
+      return;
+    }
+    const data = await res.json();
+    applyState(data.state);
+  } catch {
+    // 取得に失敗しても画面は壊さず、不明状態として扱う。
+    applyState('unknown');
+  }
+}
+
+// 状態名（active/inactive など）に応じて、バッジの表示とボタンの有効/無効を切り替える。
+function applyState(state) {
+  const running = state === 'active';
+
+  // バッジの文言と色。
+  serverStateEl.classList.remove('ok', 'down');
+  if (running) {
+    serverStateEl.textContent = '稼働中';
+    serverStateEl.classList.add('ok');
+  } else if (state === 'failed') {
+    serverStateEl.textContent = '異常停止';
+    serverStateEl.classList.add('down');
+  } else if (state === 'unknown') {
+    serverStateEl.textContent = '状態不明';
+  } else {
+    // inactive / deactivating / activating など。
+    serverStateEl.textContent = '停止';
+    serverStateEl.classList.add('down');
+  }
+
+  // 操作の送信中はすべて無効。それ以外は状態に応じて切り替える。
+  if (actionInProgress) {
+    btnStart.disabled = true;
+    btnStop.disabled = true;
+    btnRestart.disabled = true;
+    return;
+  }
+  // 稼働中なら「停止・再起動」、停止中なら「起動」だけ押せる。
+  btnStart.disabled = running;
+  btnStop.disabled = !running;
+  btnRestart.disabled = !running;
+}
+
+// ---- 起動 / 停止 / 再起動 を実行する ----
+async function serverAction(action) {
+  if (actionInProgress) return;
+
+  // 停止・再起動は全員が切断されるので、念のため確認する。
+  const labels = { start: '起動', stop: '停止', restart: '再起動' };
+  if (action === 'stop' || action === 'restart') {
+    const ok = window.confirm(
+      `サーバーを${labels[action]}します。接続中のプレイヤーは全員切断されます。よろしいですか？`
+    );
+    if (!ok) return;
+  }
+
+  actionInProgress = true;
+  applyState(serverStateEl.classList.contains('ok') ? 'active' : 'inactive'); // ボタンを一旦すべて無効化
+  appendLog(`> [サーバー操作] ${labels[action]}中…`);
+
+  try {
+    const res = await fetch(`/api/server/${action}`, {
+      method: 'POST',
+      headers: { 'X-CSRF-Token': csrfToken },
+    });
+
+    if (res.status === 401) {
+      location.href = '/login';
+      return;
+    }
+
+    const data = await res.json();
+    if (data.error) {
+      appendLog(`[エラー] ${data.error}`);
+    } else if (data.message) {
+      appendLog(data.message);
+    }
+  } catch (err) {
+    appendLog(`[エラー] ${labels[action]}の送信に失敗しました: ${err.message}`);
+  } finally {
+    actionInProgress = false;
+    // すぐに状態を取り直し、少し待ってからもう一度（起動直後の反映待ち）。
+    refreshStatus();
+    setTimeout(refreshStatus, 3000);
+  }
+}
+
+btnStart.addEventListener('click', () => serverAction('start'));
+btnStop.addEventListener('click', () => serverAction('stop'));
+btnRestart.addEventListener('click', () => serverAction('restart'));
+
+// 最初に1回、その後は約8秒ごとに状態を取り直す。
+refreshStatus();
+setInterval(refreshStatus, 8000);
