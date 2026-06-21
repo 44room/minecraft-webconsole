@@ -1,0 +1,274 @@
+/* ============================================================
+   styles.css — 画面の見た目（色・配置）。
+   ダークテーマで、ログが見やすいようにしています。
+   ============================================================ */
+
+:root {
+  --bg: #1b1f23;
+  --panel: #24292e;
+  --panel-2: #2d333b;
+  --text: #e6edf3;
+  --muted: #9aa7b2;
+  --accent: #3fb950;
+  --accent-dark: #2ea043;
+  --border: #3a414a;
+  --danger: #f85149;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Kaku Gothic ProN",
+    "Noto Sans JP", Meiryo, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ---------- ログイン画面 ---------- */
+.login-page {
+  align-items: center;
+  justify-content: center;
+}
+
+.login-box {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 32px;
+  width: min(92vw, 360px);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.4);
+}
+
+.login-box h1 {
+  margin: 0;
+  font-size: 20px;
+  text-align: center;
+}
+
+.login-box .subtitle {
+  margin: 0 0 6px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.login-box label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.login-box input {
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--panel-2);
+  color: var(--text);
+  font-size: 15px;
+}
+
+.login-box .error {
+  color: var(--danger);
+  font-size: 13px;
+  margin: 0;
+  min-height: 18px;
+  text-align: center;
+}
+
+button {
+  cursor: pointer;
+  border: none;
+  border-radius: 8px;
+  background: var(--accent);
+  color: #06210d;
+  font-weight: 700;
+  padding: 10px 16px;
+  font-size: 15px;
+}
+
+button:hover {
+  background: var(--accent-dark);
+}
+
+/* ---------- 上部バー ---------- */
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 16px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--border);
+}
+
+.topbar .brand {
+  font-weight: 700;
+}
+
+.topbar .spacer {
+  flex: 1;
+}
+
+.topbar .user {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.logout-form button {
+  background: var(--panel-2);
+  color: var(--text);
+  border: 1px solid var(--border);
+  font-weight: 500;
+  padding: 6px 12px;
+  font-size: 13px;
+}
+
+.logout-form button:hover {
+  background: #3a414a;
+}
+
+/* ---------- 全体レイアウト（左：ログ／右：プレイヤー） ---------- */
+.layout {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1fr 260px;
+  gap: 12px;
+  padding: 12px;
+  min-height: 0; /* これがないと中のスクロールが効かない */
+}
+
+.log-panel,
+.players-panel {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.log-panel h2,
+.players-panel h2 {
+  margin: 0;
+  padding: 12px 14px;
+  font-size: 14px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* 接続状態などの小さなバッジ */
+.badge {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 2px 8px;
+}
+
+.badge.ok {
+  color: var(--accent);
+  border-color: var(--accent-dark);
+}
+
+/* ---------- ログ表示 ---------- */
+.log {
+  flex: 1;
+  margin: 0;
+  padding: 12px 14px;
+  overflow-y: auto;
+  font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+  font-size: 12.5px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.log div {
+  white-space: pre-wrap;
+}
+
+/* ---------- コマンド入力欄 ---------- */
+.cmd-form {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-top: 1px solid var(--border);
+  background: var(--panel-2);
+}
+
+.cmd-form .prompt {
+  color: var(--accent);
+  font-family: monospace;
+  font-weight: 700;
+}
+
+.cmd-form input {
+  flex: 1;
+  padding: 9px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+  font-family: monospace;
+  font-size: 14px;
+}
+
+/* ---------- プレイヤー一覧 ---------- */
+.players {
+  list-style: none;
+  margin: 0;
+  padding: 8px;
+  overflow-y: auto;
+  flex: 1;
+}
+
+.players li {
+  padding: 8px 10px;
+  border-radius: 8px;
+  font-size: 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.players li::before {
+  content: "●";
+  color: var(--accent);
+  font-size: 10px;
+}
+
+.players li.empty {
+  color: var(--muted);
+}
+
+.players li.empty::before {
+  content: "○";
+  color: var(--muted);
+}
+
+/* ---------- スマホ向け（画面が狭いとき）---------- */
+@media (max-width: 720px) {
+  .layout {
+    grid-template-columns: 1fr;
+    grid-template-rows: 1fr auto;
+  }
+  .players-panel {
+    max-height: 30vh;
+  }
+}

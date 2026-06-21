@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<!-- メインの管理画面。ログ・コマンド入力・プレイヤー一覧を表示する。 -->
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Minecraft Web Console</title>
+    <link rel="stylesheet" href="/assets/styles.css" />
+    <!-- app.js がCSRFトークンを読み取るために、ここに埋め込んでおく。 -->
+    <meta name="csrf-token" content="{{CSRF_TOKEN}}" />
+  </head>
+  <body>
+    <!-- 画面上部のバー -->
+    <header class="topbar">
+      <span class="brand">🎮 Minecraft Web Console</span>
+      <span class="spacer"></span>
+      <span class="user">ログイン中：{{USERNAME}}</span>
+      <!-- ログアウトボタン（CSRF合言葉つきで送信）。 -->
+      <form method="POST" action="/logout" class="logout-form">
+        <input type="hidden" name="_csrf" value="{{CSRF_TOKEN}}" />
+        <button type="submit">ログアウト</button>
+      </form>
+    </header>
+
+    <main class="layout">
+      <!-- 左：ログ表示＋コマンド入力 -->
+      <section class="log-panel">
+        <h2>サーバーログ <span id="conn" class="badge">接続中…</span></h2>
+        <pre id="log" class="log"></pre>
+
+        <form id="cmd-form" class="cmd-form">
+          <span class="prompt">&gt;</span>
+          <input
+            id="cmd-input"
+            type="text"
+            placeholder="コマンドを入力（例: say こんにちは）"
+            autocomplete="off"
+          />
+          <button type="submit">送信</button>
+        </form>
+      </section>
+
+      <!-- 右：プレイヤー一覧 -->
+      <aside class="players-panel">
+        <h2>プレイヤー <span id="player-count" class="badge">0 / 0</span></h2>
+        <ul id="players" class="players"></ul>
+      </aside>
+    </main>
+
+    <script src="/assets/app.js"></script>
+  </body>
+</html>

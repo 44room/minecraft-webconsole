@@ -1,0 +1,58 @@
+# ============================================================
+#  webconsole.service
+#  役割：この管理画面を「自動で起動し続ける」ようにする設定（systemd用）。
+#
+#  使い方：
+#    1. 下の User= と WorkingDirectory= と EnvironmentFile= と ExecStart= の
+#       パスを、自分の環境に合わせて書き換える。
+#    2. 次のコマンドで登録・起動する：
+#         sudo cp webconsole.service /etc/systemd/system/
+#         sudo systemctl daemon-reload
+#         sudo systemctl enable --now webconsole
+#    3. 状態を見る： systemctl status webconsole
+#       ログを見る： journalctl -u webconsole -f
+# ============================================================
+
+[Unit]
+Description=Minecraft Web Console
+# ネットワークとマイクラ本体が立ち上がってから起動する。
+After=network-online.target minecraft.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+
+# ↓↓↓ ここは自分の環境に合わせて変更してください ↓↓↓
+# 実行するユーザー（マイクラのログを読める adm グループのユーザー）。
+User=ryuu_olive
+# このプロジェクトフォルダの絶対パス。
+WorkingDirectory=/home/ryuu_olive/minecraft-webconsole
+# 設定ファイル(.env)の絶対パス。
+EnvironmentFile=/home/ryuu_olive/minecraft-webconsole/.env
+# 起動コマンド（node で server.js を動かす）。
+ExecStart=/usr/bin/node src/server.js
+# ↑↑↑ ここまで ↑↑↑
+
+# 落ちても自動で再起動する。
+Restart=on-failure
+RestartSec=5
+
+# --- 安全のための制限（つけても動作に支障のないもの）---
+# 余計な権限を新たに得られないようにする。
+NoNewPrivileges=true
+# 一時ファイル領域を他と分離する。
+PrivateTmp=true
+# カーネル設定の変更を禁止。
+ProtectKernelTunables=true
+# 制御グループの変更を禁止。
+ProtectControlGroups=true
+# 使うネットワーク種別を限定する。
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+LockPersonality=true
+
+# 出力は journald（システムのログ）に送る。
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target
