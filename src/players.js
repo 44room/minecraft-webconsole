@@ -47,14 +47,18 @@ class Players extends EventEmitter {
 
   // ログ1行を見て、参加/退出なら一覧をすぐ更新する。
   _onLogLine(line) {
-    const joined = line.match(/]:\s+(.+?) joined the game/);
+    // 「]: 名前 joined the game」で行末まで、の形だけを拾う。
+    // 先頭が < や [ の行（チャットやシステム表示）は除外する。
+    // → プレイヤーがチャットで「○○ joined the game」と打って一覧を偽装するのを防ぐ。
+    //   （万一すり抜けても、数秒ごとの list 取得で正しい一覧に戻る）
+    const joined = line.match(/]: ([^\s<\[][^\n]*?) joined the game\r?$/);
     if (joined) {
       this.players.add(joined[1]);
       this.online = this.players.size;
       this._emit();
       return;
     }
-    const left = line.match(/]:\s+(.+?) left the game/);
+    const left = line.match(/]: ([^\s<\[][^\n]*?) left the game\r?$/);
     if (left) {
       this.players.delete(left[1]);
       this.online = this.players.size;
