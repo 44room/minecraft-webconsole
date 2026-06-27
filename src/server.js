@@ -24,6 +24,19 @@ const app = express();
 // これがないと、公開時に本当のアクセス元IPや https 判定が正しく取れない。
 if (config.trustProxy) app.set('trust proxy', 1);
 
+// すべての応答に「安全のためのヘッダー」を付ける（多層防御）。
+app.use((req, res, next) => {
+  res.setHeader('X-Frame-Options', 'DENY'); // 他サイトに埋め込ませない（クリックジャッキング対策）
+  res.setHeader('X-Content-Type-Options', 'nosniff'); // 中身の種類を勝手に推測させない
+  res.setHeader('Referrer-Policy', 'no-referrer'); // 外部に参照元URLを送らない
+  // このサイト自身の資源だけを読み込ませる（万一の不正スクリプト混入を防ぐ）。
+  res.setHeader(
+    'Content-Security-Policy',
+    "default-src 'self'; frame-ancestors 'none'; base-uri 'self'"
+  );
+  next();
+});
+
 // 送られてきたフォーム/JSONを受け取れるようにする。
 app.use(express.urlencoded({ extended: false }));
 app.use(express.json());

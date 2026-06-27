@@ -17,8 +17,11 @@ function setupWebSocket(server, sessionParser) {
 
   // ブラウザが「WebSocketでつなぎたい」と言ってきたときの処理。
   server.on('upgrade', (req, socket, head) => {
-    // /ws へのリクエストだけを扱う。
-    if (!req.url || !req.url.startsWith('/ws')) return;
+    // /ws へのリクエストだけを扱う（それ以外は接続を放置せず切断する）。
+    if (!req.url || !req.url.startsWith('/ws')) {
+      socket.destroy();
+      return;
+    }
 
     // セッションを読み込んで、ログイン済みかを確認する。
     sessionParser(req, {}, () => {

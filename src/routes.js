@@ -42,9 +42,16 @@ router.post('/login', auth.loginLimiter, auth.checkCsrf, async (req, res) => {
   const password = req.body.password || '';
   const ok = await auth.verifyLogin(username, password);
   if (!ok) return res.redirect('/login?error=1'); // 失敗：もう一度ログイン画面へ
-  // 成功：ログイン状態を記録して本画面へ。
-  req.session.user = username;
-  res.redirect('/');
+  // 成功：まずセッションを作り直してからログイン状態を記録する。
+  // （ログインのたびにセッションIDを新しくして「セッション固定化攻撃」を防ぐ）
+  req.session.regenerate((err) => {
+    if (err) {
+      console.error('セッションの再生成に失敗:', err.message);
+      return res.redirect('/login?error=1');
+    }
+    req.session.user = username;
+    res.redirect('/');
+  });
 });
 
 // --- ログアウト ---
